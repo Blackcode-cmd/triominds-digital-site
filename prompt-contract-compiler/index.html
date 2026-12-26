@@ -85,11 +85,11 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <p class=honest><strong>Honest label:</strong> deterministic template assembly. No model runs here, nothing is sent anywhere, compiling alone authorizes nothing — the Action you pick tells the recipient what to do, and sending/pasting approves only that action within your hard edges.</p>
 <div id=shared-banner class=shared-banner role=status hidden><b>Shared contract — read-only.</b> Someone scoped this job with the free compiler and sent you the link. Read it, copy it, then compile your own — free, no signup.<br><button class="btn small" id=compile-own>Compile your own free</button></div></header>
 <div class=grid><div><section class=card><h2>1 · The messy request</h2><p class=sub>Say it the way you'd say it. The compiler gives it bones.</p>
-<label for=request>Your request <span class=hint>— one job, plain words</span></label>
-<textarea id=request rows=4 aria-describedby=request-error placeholder="Fix my checkout page, people leave before they pay"></textarea>
+<label for=request>Your request <span class=hint>— required: the actual job, plain words. What should exist when done, and who is it for?</span></label>
+<textarea id=request rows=4 aria-describedby=request-error placeholder="Fix my checkout page — people leave before they pay; I want the top reasons with evidence"></textarea>
 <p id=request-error class=field-error role=alert hidden></p>
 <label for=target>Who / what it's for</label><input id=target placeholder="Codex, working in my store repo">
-<label for=context>Context they may use <span class=hint>— authorized sources only</span></label><textarea id=context rows=3 placeholder="Repo README, the checkout folder, last month's numbers"></textarea>
+<label for=context>Context they may use <span class=hint>— optional but powerful: authorized sources, plus facts about people/preferences/memories you choose to share. Anything omitted, they must not invent.</span></label><textarea id=context rows=3 placeholder="Repo README and checkout folder\nFor Juno: gold, warm, no invented personal memories"></textarea>
 <label for=edges>Hard edges <span class=hint>— must not touch, send, spend, assume</span></label><textarea id=edges rows=3 placeholder="Don't change prices&#10;Don't publish or deploy"></textarea>
 <label for=done>Done looks like <span class=hint>— observable checks</span></label><textarea id=done rows=3 placeholder="Top 3 friction points, each with evidence"></textarea>
 
@@ -134,6 +134,17 @@ function redact(text){
   }
   return {text:out,found};
 }
+function validateRequest(request){
+  const raw=String(request||'').trim();
+  if(!raw)return 'Add the actual job first — one task, in plain words: what should exist when it is done? Then compile.';
+  const stripped=raw.replace(/^(my request|your request|request|objective|task)\s*[:\-]\s*/i,'').trim();
+  if(!stripped||/^(tbd|todo|n\/a|none|placeholder|insert[^.]*|describe[^.]*|fix it|help( me)?|do it|make something|something|anything)[.! ]*$/i.test(stripped))
+    return 'That reads like a placeholder, not the actual job. Say the actual task — e.g. \'Make a one-page gift site for Juno with a wrapped box she can open.\'';
+  const words=stripped.split(/\s+/).filter(Boolean);
+  if(words.length<3||stripped.length<12)
+    return 'Too thin to hand over — say the actual job in plain words: what should exist when it is done, and who is it for?';
+  return '';
+}
 function grade(inp){
   const flags=[];let score=100;
   const req=(inp.request||'').trim(),edges=lines(inp.edges),done=lines(inp.done),ctx=lines(inp.context);
@@ -141,7 +152,7 @@ function grade(inp){
   if(!edges.length){flags.push('Missing hard edges — nothing stops spending/publishing/deleting.');score-=25;}
   if(!done.length){flags.push('No done-checks — "done" is a vibe, not a test.');score-=25;}
   if(done.some(d=>/\b(good|nice|better|improve|fix it|quality)\b/i.test(d)&&d.length<40)){flags.push('Vague done-state detected — make it pass/fail observable.');score-=10;}
-  if(!ctx.length){flags.push('No authorized context named — sources will be assumed.');score-=10;}
+  if(!ctx.length){flags.push('No authorized context named — sources, people, and preferences will be assumed or invented. Name what the recipient may rely on.');score-=10;}
   if(/\b(do whatever|anything|full access|unlimited|no limits)\b/i.test(req+' '+inp.edges)){flags.push('Unscoped authority language — bound it explicitly.');score-=15;}
   if(!(inp.target||'').trim()){flags.push('No target named — who/what receives this job?');score-=5;}
   return {score:Math.max(0,score),flags};
@@ -164,21 +175,21 @@ function normalizeAction(a){
 function compileContract(inp){
   const mode=inp.mode||'PROFESSIONAL';
   const req=(inp.request||'').trim();
-  if(!req) return null;
+  if(validateRequest(req)) return null;
   const tgt=(inp.target||'').trim()||'(name the assistant, project, or role)';
   const ctx=lines(inp.context),edges=lines(inp.edges),done=lines(inp.done);
   const id=inp.id||('PC-'+new Date().toISOString().slice(0,10)+'-'+Math.random().toString(36).slice(2,6).toUpperCase());
   const action=normalizeAction(inp.action),act=ACTIONS[action];
   const s=[];
-  s.push('# Prompt Contract\n\n## \u25B6 ACTION \u2014 DO THIS NOW: '+act.label+'\n**Recipient instruction:** '+act.instruction+'\n**Approval:** DRAFT while compiling. Sending or pasting this contract to the recipient is the sender\'s approval for the action above only, within the hard edges below \u2014 it is not approval to cross them.\n\nContract: '+id+' | Mode: '+mode+' | Action: '+act.label+' | Status: DRAFT UNTIL SENT\nTarget: '+tgt);
+  s.push('# Prompt Contract\n\n## \u25B6 ACTION \u2014 DO THIS NOW: '+act.label+'\n**Recipient instruction:** '+act.instruction+'\n**Approval:** DRAFT while compiling. Sending or pasting this contract to the recipient is the sender\'s approval for the action above only, within the hard edges below \u2014 it is not approval to cross them.\n\nContract: '+id+' | Mode: '+mode+' | Action: '+act.label+' | Status: DRAFT UNTIL SENT\nTarget: '+tgt+'\n**How to hand this over:** Paste this whole contract as text into the recipient\'s composer, or attach the .md file and say \'Execute the attached prompt contract.\' Pasting a finished HTML/code deliverable into a composer usually shows it as text — it does not render or run there; open that file in a browser/app instead.');
   s.push('## Objective\n'+req);
   if(mode==='COMPACT'){
     // Compact compresses the skeleton; it never drops a section of it.
-    s.push('## Context and provenance\n'+bullets(ctx)+'\n- Anything not listed is unknown — say so, do not assume it.');
+    s.push('## Context and provenance\n'+bullets(ctx)+'\n- Anything not listed is unknown — say so, do not assume it.\n- Personal details, memories, and preferences not listed above are unknown: do not invent them; keep the work generic or ask.');
     s.push('## Requirements and non-goals\n'+bullets(done.map(d=>'Deliver: '+d))+'\n- Non-goals: anything outside the objective and hard edges below.');
     s.push('## Constraints and boundaries\n'+bullets(edges)+'\n- No spending, publishing, deleting, or secrets access unless stated above.');
   } else {
-    s.push('## Context and provenance\n'+bullets(ctx)+'\n- Evidence level: operator-supplied above. Anything not listed is unknown — say so rather than assume it.');
+    s.push('## Context and provenance\n'+bullets(ctx)+'\n- Evidence level: operator-supplied above. Anything not listed is unknown — say so rather than assume it.\n- Personal details, memories, and preferences not listed above are unknown: do not invent them; keep the work generic or ask.');
     s.push('## Requirements and non-goals\n'+bullets(done.map(d=>'Deliver: '+d))+'\n- Non-goals: anything outside the objective and hard edges below. No invented authority.');
     s.push('## Tools and permission boundaries\n'+bullets(edges)+'\n- No implicit spending, publication, secrets access, production changes, or destructive operations.\n- Use only tools verified available in the target environment; name any tool you cannot verify.');
   }
@@ -235,7 +246,7 @@ function decodeShare(fragment){
     const m=String(fragment||'').match(/#c=([A-Za-z0-9_-]+)/);
     if(!m)return null;
     const p=JSON.parse(b64urlDecode(m[1]));
-    if(!p||p.v!==1||typeof p.request!=='string'||!p.request.trim())return null;
+    if(!p||p.v!==1||typeof p.request!=='string'||validateRequest(p.request))return null;
     const str=x=>typeof x==='string'?x:'';
     return {request:p.request,target:str(p.target),context:str(p.context),
       edges:str(p.edges),done:str(p.done),
@@ -261,7 +272,7 @@ $('request').addEventListener('input',()=>{if($('request').value.trim())requestE
 function compile(){let inp=inputs();const r=redact(JSON.stringify(inp));let notes=[];
  if(window.REDACT_ON&&r.found.length){inp=JSON.parse(r.text);notes=r.found;}
  const c=compileContract(inp);
- if(!c){requestError('Add the messy request first — one job, in plain words — then compile.');$('request').focus();return null;}
+ if(!c){requestError(validateRequest(inp.request)||'Add the actual job first, then compile.');$('request').focus();return null;}
  requestError('');
  contractText=c.text;const out=$('out');out.classList.remove('is-empty');out.textContent=c.text;$('m-words').textContent=c.words;
  const g=grade(inp);$('m-grade').textContent=g.score+'/100';
@@ -276,10 +287,10 @@ $('compile').onclick=compile;
 $('example').onclick=()=>{$('request').value="Fix my checkout page — people leave before they pay and I don't know why";$('target').value='Codex, in my store repo';$('context').value='Repo README and checkout folder\nSales dropped after March redesign';$('edges').value="Don't change prices\nDon't publish or deploy\nAsk before deleting files";$('done').value='Top 3 friction points with evidence\nOne proposed fix I can approve';compile();};
 function copiedFeedback(msg){const el=$('copied');el.textContent=msg;clearTimeout(copiedTimer);copiedTimer=setTimeout(()=>{el.textContent='';},4000);}
 $('copy').onclick=async()=>{if(!contractText)compile();if(!contractText){copiedFeedback('Nothing to copy yet — add a request first.');return;}
- try{await navigator.clipboard.writeText(contractText);copiedFeedback('Copied \u2713 — paste it where the work happens.');}
+ try{await navigator.clipboard.writeText(contractText);copiedFeedback('Copied \u2713 — paste the whole contract as text into their composer.');}
  catch(e){copiedFeedback('Copy blocked here — select the contract text and press Ctrl+C.');}};
 $('download').onclick=()=>{if(!contractText)compile();if(!contractText){copiedFeedback('Nothing to download yet — add a request first.');return;}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contractText],{type:'text/markdown'}));a.download='prompt-contract.md';a.click();copiedFeedback('Downloaded prompt-contract.md \u2713');};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contractText],{type:'text/markdown'}));a.download='prompt-contract.md';a.click();copiedFeedback('Downloaded \u2713 — attach it and say: Execute the attached prompt contract.');};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')compile();if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='c')$('copy').click();});
 
 // --- Shareable contract link ---
@@ -297,7 +308,7 @@ $('compile-own').onclick=()=>{setSharedView(false);
  history.replaceState(null,'',location.pathname+location.search);$('request').focus();};
 $('share').onclick=async()=>{
  const inp=inputs();
- if(!inp.request.trim()){requestError('Add the messy request first — one job, in plain words — then share.');$('request').focus();return;}
+ const reqErr=validateRequest(inp.request);if(reqErr){requestError(reqErr);$('request').focus();return;}
  const chk=checkShare(inp);
  if(!chk.ok&&chk.reason==='credential'){copiedFeedback('Share link blocked: credential-shaped text found ('+chk.types.join(', ')+'). Remove it first — links get pasted in public.');return;}
  if(!chk.ok&&chk.reason==='oversize'){copiedFeedback('Too long for a share link ('+chk.length+' chars, cap '+chk.cap+') — download the .md instead.');return;}
