@@ -26,6 +26,11 @@ textarea::placeholder,input::placeholder{color:var(--muted);opacity:.85}
 textarea:focus,input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px var(--goldp)}
 textarea[aria-invalid=true],input[aria-invalid=true]{border-color:var(--warn);box-shadow:0 0 0 3px var(--goldp)}
 .field-error{color:var(--warn);font-size:.9rem;font-weight:700;margin:8px 0 0}
+.action-btn{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--paper);color:var(--ink);text-align:left;font:inherit;transition:border-color .15s ease,background .15s ease}
+.action-btn:hover{border-color:var(--golds)}
+.action-btn[aria-checked=true]{border-color:var(--gold);background:var(--goldp);box-shadow:inset 0 0 0 1px var(--gold)}
+.action-btn b{display:block}.action-btn span{font-size:.82rem;color:var(--muted)}
+.action-btn[disabled]{opacity:.65;cursor:default}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .mode{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--paper);color:var(--ink);text-align:left;font:inherit;transition:border-color .15s ease,background .15s ease}
 .mode:hover{border-color:var(--golds)}
@@ -77,7 +82,7 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <header><div class=wordmark><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L23 12 L12 23 L1 12 Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6 L18 12 L12 18 L6 12 Z" fill="currentColor"/></svg><span>TrioMinds Digital</span></div>
 <span class=badge>Free Edition</span><h1>The Prompt <span class=gold>Contract</span> Compiler</h1>
 <p class=tag>Hand your AI a messy request, get confident mush. Compile the contract first — free, in your browser, ten seconds.</p>
-<p class=honest><strong>Honest label:</strong> deterministic template assembly. No model runs here, nothing is sent anywhere, compiling never authorizes execution.</p>
+<p class=honest><strong>Honest label:</strong> deterministic template assembly. No model runs here, nothing is sent anywhere, compiling alone authorizes nothing — the Action you pick tells the recipient what to do, and sending/pasting approves only that action within your hard edges.</p>
 <div id=shared-banner class=shared-banner role=status hidden><b>Shared contract — read-only.</b> Someone scoped this job with the free compiler and sent you the link. Read it, copy it, then compile your own — free, no signup.<br><button class="btn small" id=compile-own>Compile your own free</button></div></header>
 <div class=grid><div><section class=card><h2>1 · The messy request</h2><p class=sub>Say it the way you'd say it. The compiler gives it bones.</p>
 <label for=request>Your request <span class=hint>— one job, plain words</span></label>
@@ -91,12 +96,19 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <label id=mode-label>2 · Mode</label><div class=modes role=radiogroup aria-labelledby=mode-label>
 <button class=mode role=radio aria-checked=false data-mode=COMPACT><b>Compact</b><span>Low-risk, reversible, one sitting</span></button>
 <button class=mode role=radio aria-checked=true data-mode=PROFESSIONAL><b>Professional</b><span>Standard scoped work</span></button></div>
+
+<label id=action-label>Action — what should the recipient do?</label><div class=modes role=radiogroup aria-labelledby=action-label>
+<button class=action-btn role=radio aria-checked=true data-action=EXECUTE><b>▶ Execute now</b><span>Do the task in this contract</span></button>
+<button class=action-btn role=radio aria-checked=false data-action=REVIEW><b>Review only</b><span>Findings only — do not execute</span></button>
+<button class=action-btn role=radio aria-checked=false data-action=PLAN><b>Plan only</b><span>Hand back a plan — do not execute</span></button>
+<button class=action-btn role=radio aria-checked=false data-action=ASK><b>Ask before acting</b><span>Confirm first, wait for a go</span></button></div>
+<p class=sub style="margin-top:8px">Default is <b>Execute now</b> so the recipient never has to guess. Sending/pasting the contract approves only the action you pick, within your hard edges.</p>
 <div class=row><button class=btn id=compile>Compile (Ctrl+Enter)</button><button class="btn ghost" id=example>Load an example</button></div>
 <p class=upsell>Batch compiling, credential redaction, a saved library, Architect and Autonomous modes, and the full grader flags are in the <strong>Complete Edition</strong> — one time, no subscription. Your grader score here is free.</p>
 </section></div><div>
-<section class=card><h2>3 · Your contract</h2><p class=sub>Copy into ChatGPT, Claude, Grok, or Codex. DRAFT until you approve.</p>
-<div class=meta><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Grader score <b class=score id=m-grade>—</b></span></div>
-<div id=out class=is-empty aria-live=polite><div class=empty-state><div class=gem aria-hidden=true>&#9670;</div><h3>No contract yet</h3><p>Describe the messy request, pick a mode, and compile. Your draft contract — objective, context, hard edges, acceptance, approval gate — will appear here.</p></div></div>
+<section class=card><h2>3 · Your contract</h2><p class=sub>Copy into ChatGPT, Claude, Grok, or Codex. Action is printed at the top so the recipient never guesses.</p>
+<div class=meta><span>Action <b id=m-action>Execute now</b></span><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Grader score <b class=score id=m-grade>—</b></span></div>
+<div id=out class=is-empty aria-live=polite><div class=empty-state><div class=gem aria-hidden=true>&#9670;</div><h3>No contract yet</h3><p>Describe the messy request, pick a mode, and compile. Your draft contract — action, objective, context, hard edges, acceptance — will appear here.</p></div></div>
 <div id=flags class=flags aria-live=polite></div>
 <div class=row style="margin-top:14px"><button class="btn small" id=copy>Copy contract</button><button class="btn ghost small" id=download>Download .md</button><button class="btn ghost small" id=share>Copy share link</button><span id=copied role=status aria-live=polite></span></div><p class=share-note><b>Share link privacy:</b> the link carries your words inside it — anyone with the link can read them, and links get pasted in public. Never put secrets in a contract; a pattern-based scan blocks credential-shaped text before a link is made, but no scan is complete protection. Nothing is sent to a server: the contract rides in the link itself.</p></section>
 </div></div>
@@ -134,6 +146,21 @@ function grade(inp){
   if(!(inp.target||'').trim()){flags.push('No target named — who/what receives this job?');score-=5;}
   return {score:Math.max(0,score),flags};
 }
+
+const ACTIONS={
+ EXECUTE:{label:'Execute now',instruction:'Execute the task in this contract now, within the hard edges below. Do not stop to ask whether to start — the sender already chose this action. Ask only if a hard edge, missing input, or stop condition requires it.'},
+ REVIEW:{label:'Review only',instruction:'Review this contract and the named material only. Report findings, risks, and questions. Do NOT execute the task, edit files, send anything, or change state.'},
+ PLAN:{label:'Plan only',instruction:'Produce a plan for this task only. Do NOT execute it, edit files, send anything, or change state. Hand back the plan for approval.'},
+ ASK:{label:'Ask before acting',instruction:'Read this contract, then ask the sender before acting. Confirm you understand the objective and hard edges, name anything missing, and wait for an explicit go.'}
+};
+function normalizeAction(a){
+  const k=String(a||'EXECUTE').trim().toUpperCase().replace(/[\s-]+/g,'_');
+  if(k==='EXECUTE'||k==='EXECUTE_NOW'||k==='DO_IT'||k==='DO_THIS_NOW')return 'EXECUTE';
+  if(k==='REVIEW'||k==='REVIEW_ONLY')return 'REVIEW';
+  if(k==='PLAN'||k==='PLAN_ONLY')return 'PLAN';
+  if(k==='ASK'||k==='ASK_BEFORE_ACTING'||k==='ASK_FIRST')return 'ASK';
+  return 'EXECUTE';
+}
 function compileContract(inp){
   const mode=inp.mode||'PROFESSIONAL';
   const req=(inp.request||'').trim();
@@ -141,8 +168,9 @@ function compileContract(inp){
   const tgt=(inp.target||'').trim()||'(name the assistant, project, or role)';
   const ctx=lines(inp.context),edges=lines(inp.edges),done=lines(inp.done);
   const id=inp.id||('PC-'+new Date().toISOString().slice(0,10)+'-'+Math.random().toString(36).slice(2,6).toUpperCase());
+  const action=normalizeAction(inp.action),act=ACTIONS[action];
   const s=[];
-  s.push('# Prompt Contract\nContract: '+id+' | Mode: '+mode+' | Status: DRAFT\nTarget: '+tgt);
+  s.push('# Prompt Contract\n\n## \u25B6 ACTION \u2014 DO THIS NOW: '+act.label+'\n**Recipient instruction:** '+act.instruction+'\n**Approval:** DRAFT while compiling. Sending or pasting this contract to the recipient is the sender\'s approval for the action above only, within the hard edges below \u2014 it is not approval to cross them.\n\nContract: '+id+' | Mode: '+mode+' | Action: '+act.label+' | Status: DRAFT UNTIL SENT\nTarget: '+tgt);
   s.push('## Objective\n'+req);
   if(mode==='COMPACT'){
     // Compact compresses the skeleton; it never drops a section of it.
@@ -163,9 +191,9 @@ function compileContract(inp){
     s.push('## Workflow and checkpoints\n- Plan briefly, then work. Report at natural checkpoints.\n- If blocked or unsure, state what is proven vs unproven and ask — do not guess past a hard edge.');
   }
   s.push('## Deliverables and acceptance\n'+bullets(done.length?done.map(d=>'Pass/fail check: '+d):['(define observable pass/fail checks before starting)']));
-  if(mode==='COMPACT') s.push('## Review and approval\n- DRAFT until you read and approve it. Label claims: proven / supported / hint / unproven.');
+  if(mode==='COMPACT') s.push('## Review and approval\n- DRAFT until sent. Sending/pasting approves only the Action at the top, within the hard edges. Label claims: proven / supported / hint / unproven.');
   else s.push('## Review and approval\n- Status DRAFT until a human reviews and approves this exact revision.\n- Label every claim honestly: proven / supported / hint / unproven. Unproven is not disproven.\n- Hand back: what was done, what was checked, what remains unknown.');
-  return {id,mode,text:s.join('\n\n'),sections:s.length,words:s.join(' ').split(/\s+/).length};
+  return {id,mode,action,actionLabel:act.label,text:s.join('\n\n'),sections:s.length,words:s.join(' ').split(/\s+/).length};
 }
 function compileBatch(jobs,mode){return jobs.map((j,i)=>compileContract({...j,mode:mode||j.mode,id:'PC-BATCH-'+(i+1)}));}
 // Library with injectable storage (localStorage in browser, stub in tests)
@@ -199,7 +227,7 @@ function b64urlDecode(enc){
 function sharePayload(inp){
   return {v:1,request:String(inp.request||''),target:String(inp.target||''),
     context:String(inp.context||''),edges:String(inp.edges||''),done:String(inp.done||''),
-    mode:inp.mode==='COMPACT'?'COMPACT':'PROFESSIONAL'};
+    mode:inp.mode==='COMPACT'?'COMPACT':'PROFESSIONAL',action:normalizeAction(inp.action)};
 }
 function encodeShare(inp){return '#c='+b64urlEncode(JSON.stringify(sharePayload(inp)));}
 function decodeShare(fragment){
@@ -211,7 +239,7 @@ function decodeShare(fragment){
     const str=x=>typeof x==='string'?x:'';
     return {request:p.request,target:str(p.target),context:str(p.context),
       edges:str(p.edges),done:str(p.done),
-      mode:p.mode==='COMPACT'?'COMPACT':'PROFESSIONAL'};
+      mode:p.mode==='COMPACT'?'COMPACT':'PROFESSIONAL',action:normalizeAction(p.action)};
   }catch(e){return null;}
 }
 function checkShare(inp){
@@ -224,9 +252,10 @@ function checkShare(inp){
   if(fragment.length>SHARE_CAP)return {ok:false,reason:'oversize',length:fragment.length,cap:SHARE_CAP};
   return {ok:true,fragment,length:fragment.length};
 }
-const $=id=>document.getElementById(id);let mode='PROFESSIONAL',contractText='',copiedTimer=null;
+const $=id=>document.getElementById(id);let mode='PROFESSIONAL',action='EXECUTE',contractText='',copiedTimer=null;
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-checked','false'));b.setAttribute('aria-checked','true');mode=b.dataset.mode;$('m-mode').textContent=mode;if(contractText)compile();});
-function inputs(){return{request:$('request').value,target:$('target').value,context:$('context').value,edges:$('edges').value,done:$('done').value,mode};}
+document.querySelectorAll('.action-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.action-btn').forEach(x=>x.setAttribute('aria-checked','false'));b.setAttribute('aria-checked','true');action=b.dataset.action;$('m-action').textContent=ACTIONS[action].label;if(contractText)compile();});
+function inputs(){return{request:$('request').value,target:$('target').value,context:$('context').value,edges:$('edges').value,done:$('done').value,mode,action};}
 function requestError(msg){const e=$('request-error');e.textContent=msg;e.hidden=!msg;$('request').setAttribute('aria-invalid',msg?'true':'false');}
 $('request').addEventListener('input',()=>{if($('request').value.trim())requestError('');});
 function compile(){let inp=inputs();const r=redact(JSON.stringify(inp));let notes=[];
@@ -258,7 +287,7 @@ let sharedView=false;
 function setSharedView(on){
  sharedView=on;$('shared-banner').hidden=!on;
  ['request','target','context','edges','done'].forEach(id=>{$(id).readOnly=on;});
- document.querySelectorAll('.mode').forEach(b=>{b.disabled=on;});
+ document.querySelectorAll('.mode').forEach(b=>{b.disabled=on;});document.querySelectorAll('.action-btn').forEach(b=>{b.disabled=on;});
 }
 $('compile-own').onclick=()=>{setSharedView(false);
  ['request','target','context','edges','done'].forEach(id=>{$(id).value='';});
@@ -283,7 +312,7 @@ $('share').onclick=async()=>{
  $('request').value=inp.request;$('target').value=inp.target;$('context').value=inp.context;
  $('edges').value=inp.edges;$('done').value=inp.done;
  document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-checked',x.dataset.mode===inp.mode?'true':'false'));
- mode=inp.mode;$('m-mode').textContent=mode;
+ mode=inp.mode;$('m-mode').textContent=mode;action=normalizeAction(inp.action);document.querySelectorAll('.action-btn').forEach(x=>x.setAttribute('aria-checked',x.dataset.action===action?'true':'false'));$('m-action').textContent=ACTIONS[action].label;
  setSharedView(true);compile();
 })();
 </script></body></html>
