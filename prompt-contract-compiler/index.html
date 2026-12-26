@@ -54,7 +54,14 @@ textarea[aria-invalid=true],input[aria-invalid=true]{border-color:var(--warn);bo
 .meta{display:flex;gap:16px;flex-wrap:wrap;font-size:.87rem;color:var(--muted);margin:8px 0 12px}
 .flags{font-size:.93rem;margin-top:12px}
 .flags .flag-list{color:var(--warn);margin:0;padding-left:20px}
-.flags .flag-count{color:var(--warn);background:var(--goldp);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0}
+.flags .score-note{color:var(--soft);background:var(--goldp);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 10px}
+.flags .score-note b{color:var(--ink)}
+.flag-card{border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:var(--paper)}
+.flag-card h3{margin:0 0 6px;font-size:.98rem;color:var(--ink)}
+.flag-card .points{color:var(--warn);font-weight:700;white-space:nowrap}
+.flag-card p{margin:4px 0;color:var(--soft)}
+.flag-card p b{color:var(--ink)}
+.flag-card .fix-field{margin-top:8px}
 .flags .ok-note{color:var(--ok);background:var(--goldp);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0}
 .flags .redact-note{color:var(--warn);margin:0 0 8px}
 .score{font-weight:700;color:var(--gold)}
@@ -104,10 +111,10 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <button class=action-btn role=radio aria-checked=false data-action=ASK><b>Ask before acting</b><span>Confirm first, wait for a go</span></button></div>
 <p class=sub style="margin-top:8px">Default is <b>Execute now</b> so the recipient never has to guess. Sending/pasting the contract approves only the action you pick, within your hard edges.</p>
 <div class=row><button class=btn id=compile>Compile (Ctrl+Enter)</button><button class="btn ghost" id=example>Load an example</button></div>
-<p class=upsell>Batch compiling, credential redaction, a saved library, Architect and Autonomous modes, and the full grader flags are in the <strong>Complete Edition</strong> — one time, no subscription. Your grader score here is free.</p>
+<p class=upsell>Batch compiling, credential redaction, a saved library, and Architect and Autonomous modes are in the <strong>Complete Edition</strong> — one time, no subscription. Your score and every flag explanation here are free: you should never have to guess why something was flagged.</p>
 </section></div><div>
 <section class=card><h2>3 · Your contract</h2><p class=sub>Copy into ChatGPT, Claude, Grok, or Codex. Action is printed at the top so the recipient never guesses.</p>
-<div class=meta><span>Action <b id=m-action>Execute now</b></span><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Grader score <b class=score id=m-grade>—</b></span></div>
+<div class=meta><span>Action <b id=m-action>Execute now</b></span><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Contract score <b class=score id=m-grade>—</b></span></div>
 <div id=out class=is-empty aria-live=polite><div class=empty-state><div class=gem aria-hidden=true>&#9670;</div><h3>No contract yet</h3><p>Describe the messy request, pick a mode, and compile. Your draft contract — action, objective, context, hard edges, acceptance — will appear here.</p></div></div>
 <div id=flags class=flags aria-live=polite></div>
 <div class=row style="margin-top:14px"><button class="btn small" id=copy>Copy contract</button><button class="btn ghost small" id=download>Download .md</button><button class="btn ghost small" id=share>Copy share link</button><span id=copied role=status aria-live=polite></span></div><p class=share-note><b>Share link privacy:</b> the link carries your words inside it — anyone with the link can read them, and links get pasted in public. Never put secrets in a contract; a pattern-based scan blocks credential-shaped text before a link is made, but no scan is complete protection. Nothing is sent to a server: the contract rides in the link itself.</p></section>
@@ -145,19 +152,43 @@ function validateRequest(request){
     return 'Too thin to hand over — say the actual job in plain words: what should exist when it is done, and who is it for?';
   return '';
 }
+function gradeMeaning(score){
+  if(score>=100)return 'No flags: every basic piece is present and clear enough to check. That only means the structure is complete — it does not prove this is the right job, or that the work will succeed.';
+  if(score>=90)return 'Strong structure with a small gap. Read the flag below, fix it if it is right, then send.';
+  if(score>=75)return 'Usable draft, but fix the flags below before sending — the recipient still has to guess at something important.';
+  if(score>=50)return 'Not ready to send yet: a big piece is missing. Fix the 25-point flags first, then recompile.';
+  return 'Not ready to send: this is mostly a wish with formatting. Fix the 25-point flags first, then recompile.';
+}
 function grade(inp){
   const flags=[];let score=100;
   const req=(inp.request||'').trim(),edges=lines(inp.edges),done=lines(inp.done),ctx=lines(inp.context);
-  if(req.length<15){flags.push('Objective too thin — state the observable outcome.');score-=25;}
-  if(!edges.length){flags.push('Missing hard edges — nothing stops spending/publishing/deleting.');score-=25;}
-  if(!done.length){flags.push('No done-checks — "done" is a vibe, not a test.');score-=25;}
-  if(done.some(d=>/\b(good|nice|better|improve|fix it|quality)\b/i.test(d)&&d.length<40)){flags.push('Vague done-state detected — make it pass/fail observable.');score-=10;}
-  if(!ctx.length){flags.push('No authorized context named — sources, people, and preferences will be assumed or invented. Name what the recipient may rely on.');score-=10;}
-  if(/\b(do whatever|anything|full access|unlimited|no limits)\b/i.test(req+' '+inp.edges)){flags.push('Unscoped authority language — bound it explicitly.');score-=15;}
-  if(!(inp.target||'').trim()){flags.push('No target named — who/what receives this job?');score-=5;}
-  return {score:Math.max(0,score),flags};
+  const add=(title,points,field,why,fix)=>{flags.push({title,points,field,why,fix});score-=points;};
+  if(req.length<15)add('Your request is very short',25,'request',
+    'The recipient has to guess what should exist when the job is done, and who it is for. Guessing is where confident wrong work starts.',
+    'In "Your request," add the finished thing and who it is for — e.g. "Make a one-page gift site for Juno with a wrapped box she can open."');
+  if(!edges.length)add('No "do not" limits listed (hard edges)',25,'edges',
+    'Nothing in writing stops the recipient from spending money, publishing, sending, or deleting things. If it is not written down, a careful helper asks — and a careless one just does it.',
+    'In "Hard edges," list at least one limit per line — e.g. "Do not publish", "Do not spend money", "Ask before deleting anything".');
+  if(!done.length)add('No way to tell when it is done',25,'done',
+    'Without a check that can pass or fail, "done" is just the recipient\'s opinion. You cannot verify the hand-back, only feel about it.',
+    'In "Done looks like," add checks you can verify — e.g. "Page opens in a browser", "Top 3 problems listed, each with evidence".');
+  const vague=done.find(d=>/\b(good|nice|better|improve|fix it|quality)\b/i.test(d)&&d.length<40);
+  if(vague)add('A done-check is too vague to test',10,'done',
+    'Your check "'+vague+'" uses a feeling word (good / better / quality). Two people can look at the same result and disagree, so the check can never clearly pass or fail.',
+    'In "Done looks like," replace the feeling word with something countable or visible — e.g. instead of "make it better," write "checkout button visible without scrolling on a phone". If your check truly can fail, keep it: this flag is a question, not a verdict.');
+  if(!ctx.length)add('No background or sources given',10,'context',
+    'The recipient does not know what facts, files, people, or preferences they may rely on — so they may assume or invent them.',
+    'In "Context they may use," name what they may rely on — e.g. "Repo README", "For Juno: gold and warm; do not invent personal memories". Anything you leave out, the contract tells them not to invent.');
+  const unscoped=(req+' '+(inp.edges||'')).match(/\b(do whatever|anything|full access|unlimited|no limits)\b/i);
+  if(unscoped)add('Wording gives unlimited permission',15,'request',
+    'You wrote "'+unscoped[0]+'". A helper can take that literally — permission with no boundary tends to get used, including in ways you never meant.',
+    'Replace it with bounded permission — e.g. "You may edit the checkout page; ask before publishing, spending, or deleting." Put the limits in "Hard edges" too.');
+  if(!(inp.target||'').trim())add('Nobody named to receive this job',5,'target',
+    'The contract is addressed to nobody, so any assistant or person who gets it has to guess whether it was meant for them and where they will work.',
+    'In "Who / what it\'s for," name the recipient — e.g. "Codex, working in my store repo" or "ChatGPT, no file access".');
+  score=Math.max(0,score);
+  return {score,flags,meaning:gradeMeaning(score)};
 }
-
 const ACTIONS={
  EXECUTE:{label:'Execute now',instruction:'Execute the task in this contract now, within the hard edges below. Do not stop to ask whether to start — the sender already chose this action. Ask only if a hard edge, missing input, or stop condition requires it.'},
  REVIEW:{label:'Review only',instruction:'Review this contract and the named material only. Report findings, risks, and questions. Do NOT execute the task, edit files, send anything, or change state.'},
@@ -276,12 +307,15 @@ function compile(){let inp=inputs();const r=redact(JSON.stringify(inp));let note
  requestError('');
  contractText=c.text;const out=$('out');out.classList.remove('is-empty');out.textContent=c.text;$('m-words').textContent=c.words;
  const g=grade(inp);$('m-grade').textContent=g.score+'/100';
- let html=notes.length?'<p class=redact-note><b>Redacted before compile:</b> '+notes.map(n=>n.type).join(', ')+'</p>':'';
+ const escFlag=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+ let html=notes.length?'<p class=redact-note><b>Secret-looking text was hidden before compiling</b> ('+notes.map(n=>escFlag(n.type)).join(', ')+'). <b>Why:</b> contracts get pasted and shared, so a real key or password should never ride inside one. <b>Check:</b> look for [REDACTED] in the contract, and never paste real secrets — this pattern scan can miss some.</p>':'';
+ html+='<p class=score-note><b>What the score means:</b> it starts at 100 and each flag below subtracts the points shown. It only checks whether the basic pieces are present and clear — not whether this is the right job. <b>'+g.score+'/100:</b> '+escFlag(g.meaning)+'</p>';
  if(g.flags.length){
-   if(window.FULL_GRADER)html+='<ul class=flag-list>'+g.flags.map(f=>'<li>'+f+'</li>').join('')+'</ul>';
-   else html+='<p class=flag-count><b>'+g.flags.length+' grader flag'+(g.flags.length===1?'':'s')+' found.</b> Your score is free — the full flags are in Complete.</p>';
- }else html+='<p class=ok-note><b>Structurally complete — no grader flags.</b> Still run the fidelity checklist before you approve it: a clean structure is not proof the contract says what you meant.</p>';
+   html+='<p class=score-note><b>'+g.flags.length+' thing'+(g.flags.length===1?'':'s')+' to fix.</b> Each flag says why it was flagged and exactly how to fix it. Flags are questions, not verdicts — the grader matches words and can be wrong.</p>';
+   html+=g.flags.map(f=>'<article class=flag-card><h3>'+escFlag(f.title)+' <span class=points>−'+f.points+' points</span></h3><p><b>Why:</b> '+escFlag(f.why)+'</p><p><b>Fix:</b> '+escFlag(f.fix)+'</p><button type=button class="btn ghost small fix-field" data-fix-field='+f.field+'>Go to that field</button></article>').join('');
+ }else html+='<p class=ok-note><b>Structurally complete — no flags.</b> Still run the fidelity checklist before you approve it: a clean structure is not proof the contract says what you meant.</p>';
  $('flags').innerHTML=html;
+ document.querySelectorAll('[data-fix-field]').forEach(b=>b.onclick=()=>{const el=$(b.dataset.fixField);if(el){el.focus();el.scrollIntoView({block:'center',behavior:'smooth'});}});
  return c;}
 $('compile').onclick=compile;
 $('example').onclick=()=>{$('request').value="Fix my checkout page — people leave before they pay and I don't know why";$('target').value='Codex, in my store repo';$('context').value='Repo README and checkout folder\nSales dropped after March redesign';$('edges').value="Don't change prices\nDon't publish or deploy\nAsk before deleting files";$('done').value='Top 3 friction points with evidence\nOne proposed fix I can approve';compile();};
