@@ -62,7 +62,7 @@ textarea[aria-invalid=true],input[aria-invalid=true]{border-color:var(--warn);bo
 .flag-card p{margin:4px 0;color:var(--soft)}
 .flag-card p b{color:var(--ink)}
 .flag-card .fix-field{margin-top:8px}
-.flags .ok-note{color:var(--ok);background:var(--goldp);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0}
+.flags .ok-note{color:var(--ok);background:var(--goldp);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0}.handover-note{color:var(--soft);font-size:.88rem;margin:10px 0 0}
 .flags .redact-note{color:var(--warn);margin:0 0 8px}
 .score{font-weight:700;color:var(--gold)}
 #copied{font-size:.9rem;font-weight:700;color:var(--ok);min-height:1.4em}
@@ -117,7 +117,7 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <div class=meta><span>Action <b id=m-action>Execute now</b></span><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Contract score <b class=score id=m-grade>—</b></span></div>
 <div id=out class=is-empty aria-live=polite><div class=empty-state><div class=gem aria-hidden=true>&#9670;</div><h3>No contract yet</h3><p>Describe the messy request, pick a mode, and compile. Your draft contract — action, objective, context, hard edges, acceptance — will appear here.</p></div></div>
 <div id=flags class=flags aria-live=polite></div>
-<div class=row style="margin-top:14px"><button class="btn small" id=copy>Copy contract</button><button class="btn ghost small" id=download>Download .md</button><button class="btn ghost small" id=share>Copy share link</button><span id=copied role=status aria-live=polite></span></div><p class=share-note><b>Share link privacy:</b> the link carries your words inside it — anyone with the link can read them, and links get pasted in public. Never put secrets in a contract; a pattern-based scan blocks credential-shaped text before a link is made, but no scan is complete protection. Nothing is sent to a server: the contract rides in the link itself.</p></section>
+<div class=row style="margin-top:14px"><button class="btn small" id=copy>Copy contract</button><button class="btn ghost small" id=download>Download .md</button><button class="btn ghost small" id=share>Copy share link</button><span id=copied role=status aria-live=polite></span></div><p class=handover-note><b>When you send it, say this in your own words:</b> "I made this contract with a tool I use — please do what it describes, and ask me first before spending, sending, publishing, or deleting anything." Your words tell them it really came from you — a file by itself can look like it is giving itself permission.</p><p class=share-note><b>Share link privacy:</b> the link carries your words inside it — anyone with the link can read them, and links get pasted in public. Never put secrets in a contract; a pattern-based scan blocks credential-shaped text before a link is made, but no scan is complete protection. Nothing is sent to a server: the contract rides in the link itself.</p></section>
 </div></div>
 <footer><div class=wordmark><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L23 12 L12 23 L1 12 Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6 L18 12 L12 18 L6 12 Z" fill="currentColor"/></svg><span>TrioMinds Digital</span></div>
 <p><strong>The Prompt Contract Pack</strong> · Generate &rarr; audit &rarr; present. A compiled contract is a draft until a human approves it.</p></footer>
@@ -203,16 +203,49 @@ function normalizeAction(a){
   if(k==='ASK'||k==='ASK_BEFORE_ACTING'||k==='ASK_FIRST')return 'ASK';
   return 'EXECUTE';
 }
+// The sender's own words carry the permission; the contract is the plan.
+// A file by itself can look like it is authorizing itself, so the compiler
+// always gives the user this plain sentence to say/paste with the contract.
+const HANDOVER_SENTENCE='I made this contract with a tool I use — please do what it describes, and ask me first before spending, sending, publishing, or deleting anything.';
+// Plain-meaning conversion: cute/confusing words keep their label, but the
+// plain meaning rides beside the first use so the receiving AI cannot
+// misread them (e.g. "cookie jar" read as cookie ideas, 2026-12-27 test).
+// Only terms with one clear plain meaning; user words are never rewritten.
+const PLAIN_MEANINGS={
+ 'cookie jar':'tip jar \u2014 a page or button with the creator\u2019s own donation links',
+ 'tip jar':'a page or button with the creator\u2019s own donation links',
+ 'pocket tool':'one small tool that works on a phone, with a few simple jobs in one place',
+ 'hand-over card':'a short card that says what the job is, what not to do, and how to tell it is done',
+ 'seam check':'a check for weak spots and missing pieces before something ships',
+ 'hard edges':'the do-not-cross limits',
+ 'fidelity':'whether it truly says what you meant'
+};
+const PLAIN_RE=/\b(?:cookie jar|tip jar|pocket tool|hand[-\s]over card|seam check|hard edges|fidelity)\b/gi;
+function plainify(text,seen){
+  return String(text||'').replace(PLAIN_RE,(match,offset,whole)=>{
+    const key=match.toLowerCase().replace(/\s+/g,' ').replace('hand over','hand-over');
+    if(seen.has(key))return match;
+    seen.add(key);
+    const meaning=PLAIN_MEANINGS[key];
+    const nearby=whole.slice(offset,offset+match.length+160).toLowerCase();
+    if(nearby.includes(meaning.toLowerCase().slice(0,25)))return match;
+    return match+' ('+meaning+')';
+  });
+}
 function compileContract(inp){
   const mode=inp.mode||'PROFESSIONAL';
-  const req=(inp.request||'').trim();
-  if(validateRequest(req)) return null;
+  const rawReq=(inp.request||'').trim();
+  if(validateRequest(rawReq)) return null;
+  const seen=new Set();
+  const req=plainify(rawReq,seen);
   const tgt=(inp.target||'').trim()||'(name the assistant, project, or role)';
-  const ctx=lines(inp.context),edges=lines(inp.edges),done=lines(inp.done);
+  const ctx=lines(inp.context).map(x=>plainify(x,seen)),
+        edges=lines(inp.edges).map(x=>plainify(x,seen)),
+        done=lines(inp.done).map(x=>plainify(x,seen));
   const id=inp.id||('PC-'+new Date().toISOString().slice(0,10)+'-'+Math.random().toString(36).slice(2,6).toUpperCase());
   const action=normalizeAction(inp.action),act=ACTIONS[action];
   const s=[];
-  s.push('# Prompt Contract\n\n## \u25B6 ACTION \u2014 DO THIS NOW: '+act.label+'\n**Recipient instruction:** '+act.instruction+'\n**Approval:** DRAFT while compiling. Sending or pasting this contract to the recipient is the sender\'s approval for the action above only, within the hard edges below \u2014 it is not approval to cross them.\n\nContract: '+id+' | Mode: '+mode+' | Action: '+act.label+' | Status: DRAFT UNTIL SENT\nTarget: '+tgt+'\n**How to hand this over:** Paste this whole contract as text into the recipient\'s composer, or attach the .md file and say \'Execute the attached prompt contract.\' Pasting a finished HTML/code deliverable into a composer usually shows it as text — it does not render or run there; open that file in a browser/app instead.');
+  s.push('# Prompt Contract\n\n## \u25B6 ACTION \u2014 DO THIS NOW: '+act.label+'\n**Recipient instruction:** '+act.instruction+'\n**Approval:** DRAFT while compiling. Sending or pasting this contract to the recipient is the sender\'s approval for the action above only, within the hard edges below \u2014 it is not approval to cross them.\n\nContract: '+id+' | Mode: '+mode+' | Action: '+act.label+' | Status: DRAFT UNTIL SENT\nTarget: '+tgt+'\n**How to hand this over:** Paste this whole contract as text into the recipient\'s composer, or attach the .md file. Either way, say this in your own words with it: "'+HANDOVER_SENTENCE+'" Your own words tell them this really came from you \u2014 a file by itself can look like it is giving itself permission. Pasting a finished HTML/code deliverable into a composer usually shows it as text — it does not render or run there; open that file in a browser/app instead.');
   s.push('## Objective\n'+req);
   if(mode==='COMPACT'){
     // Compact compresses the skeleton; it never drops a section of it.
@@ -313,7 +346,7 @@ function compile(){let inp=inputs();const r=redact(JSON.stringify(inp));let note
  if(g.flags.length){
    html+='<p class=score-note><b>'+g.flags.length+' thing'+(g.flags.length===1?'':'s')+' to fix.</b> Each flag says why it was flagged and exactly how to fix it. Flags are questions, not verdicts — the grader matches words and can be wrong.</p>';
    html+=g.flags.map(f=>'<article class=flag-card><h3>'+escFlag(f.title)+' <span class=points>−'+f.points+' points</span></h3><p><b>Why:</b> '+escFlag(f.why)+'</p><p><b>Fix:</b> '+escFlag(f.fix)+'</p><button type=button class="btn ghost small fix-field" data-fix-field='+f.field+'>Go to that field</button></article>').join('');
- }else html+='<p class=ok-note><b>Structurally complete — no flags.</b> Still run the fidelity checklist before you approve it: a clean structure is not proof the contract says what you meant.</p>';
+ }else html+='<p class=ok-note><b>Looks complete — no warnings.</b> Before you send it, read it once and check it says what you meant. The tool can check the shape; only you can check the meaning.</p>';
  $('flags').innerHTML=html;
  document.querySelectorAll('[data-fix-field]').forEach(b=>b.onclick=()=>{const el=$(b.dataset.fixField);if(el){el.focus();el.scrollIntoView({block:'center',behavior:'smooth'});}});
  return c;}
@@ -321,10 +354,10 @@ $('compile').onclick=compile;
 $('example').onclick=()=>{$('request').value="Fix my checkout page — people leave before they pay and I don't know why";$('target').value='Codex, in my store repo';$('context').value='Repo README and checkout folder\nSales dropped after March redesign';$('edges').value="Don't change prices\nDon't publish or deploy\nAsk before deleting files";$('done').value='Top 3 friction points with evidence\nOne proposed fix I can approve';compile();};
 function copiedFeedback(msg){const el=$('copied');el.textContent=msg;clearTimeout(copiedTimer);copiedTimer=setTimeout(()=>{el.textContent='';},4000);}
 $('copy').onclick=async()=>{if(!contractText)compile();if(!contractText){copiedFeedback('Nothing to copy yet — add a request first.');return;}
- try{await navigator.clipboard.writeText(contractText);copiedFeedback('Copied \u2713 — paste the whole contract as text into their composer.');}
- catch(e){copiedFeedback('Copy blocked here — select the contract text and press Ctrl+C.');}};
+ try{await navigator.clipboard.writeText(contractText);copiedFeedback('Copied \u2713 — paste the whole contract as text into their composer, and say in your own words: "I made this contract with a tool I use — please do what it describes, and ask me first before spending, sending, publishing, or deleting anything."');}
+ catch(e){const out=$('out');const r=document.createRange();r.selectNodeContents(out);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);copiedFeedback('Copy was blocked by this browser, so I selected the contract for you. On a phone, long-press the selected text and tap Copy. On a computer, press Ctrl+C.');}};
 $('download').onclick=()=>{if(!contractText)compile();if(!contractText){copiedFeedback('Nothing to download yet — add a request first.');return;}
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contractText],{type:'text/markdown'}));a.download='prompt-contract.md';a.click();copiedFeedback('Downloaded \u2713 — attach it and say: Execute the attached prompt contract.');};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([contractText],{type:'text/markdown'}));a.download='prompt-contract.md';a.click();copiedFeedback('Downloaded \u2713 — attach it and say in your own words: "I made this contract with a tool I use — please do what it describes, and ask me first before spending, sending, publishing, or deleting anything."');};
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter')compile();if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='c')$('copy').click();});
 
 // --- Shareable contract link ---
