@@ -16,7 +16,7 @@ main{max-width:980px;margin:0 auto;padding:42px 20px 90px}h1{font-size:clamp(2.2
 .tag{display:inline-block;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:2px 10px;font-size:.85em;font-weight:800}
 .btn,button{appearance:none;border:0;display:inline-block;background:var(--gold);color:#111;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:800;margin:6px 8px 6px 0;cursor:pointer;font:inherit}
 .btn.alt,button.alt{background:transparent;color:var(--gold);border:1px solid var(--gold)}button:disabled{opacity:.55;cursor:wait}
-.tool-shell{overflow:hidden;padding:0}.tool-head{padding:20px 22px 8px}.tool-frame{display:block;width:100%;height:min(82vh,900px);min-height:640px;border:0;background:#fff}
+.tool-shell{overflow:hidden;padding:0}.tool-head{padding:20px 22px 8px}.tool-window{margin:0 14px 14px;border:2px solid var(--gold);border-radius:14px;overflow:hidden;background:#0b1017}.tool-window-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#0b1017;color:var(--muted);font-size:.9rem;font-weight:750}.tool-window-bar i{width:11px;height:11px;border-radius:50%;background:var(--gold);display:inline-block}.tool-frame{display:block;width:100%;height:min(82vh,900px);min-height:640px;border:0;background:#fff}
 .done-bar{position:sticky;bottom:14px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:rgba(11,15,20,.94);border:1px solid var(--gold);border-radius:14px;padding:12px 14px;box-shadow:0 16px 44px rgba(0,0,0,.4)}
 .done-bar strong{margin-right:auto}.feedback{display:none;border-color:var(--gold)}.feedback.open{display:block}
 .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.choice{border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:#0f151d}.choice:has(input:checked){border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}.choice input{accent-color:var(--gold)}
@@ -28,7 +28,7 @@ label{display:block;font-weight:750;margin:16px 0 6px}input[type=text],input[typ
 <body>
 <main>
 <p class="eyebrow">TRIOMINDS DIGITAL</p>
-<p class="nav"><a href="./">Home</a> · <a href="projects.html">Projects</a> · Tester Room · <a href="tester-thank-you.html">Tester Thank You</a> · <a href="prompt-contract-compiler/">Free compiler</a></p>
+<p class="nav"><a href="./">Home</a> · <a href="projects.html">Projects</a> · <strong style="color:#ffd166">Tester Room</strong> · <a href="tester-thank-you.html">Tester Thank You</a> · <a href="prompt-contract-compiler/">Free compiler</a></p>
 <h1>💎 Tester Room</h1>
 <p class="lede"><strong>Try our free tools right here.</strong> No signup. No download. Click around, mess with it, and see what it does.</p>
 <p class="muted">When you are done, tell us what worked, what confused you, or what broke. Real reports help us fix real problems.</p>
@@ -40,7 +40,7 @@ label{display:block;font-weight:750;margin:16px 0 6px}input[type=text],input[typ
     <p>Answer plain questions about a job. The compiler turns your messy request into clear instructions you can paste into your AI.</p>
     <p><small>Your words stay in your browser while you use the compiler. We do not collect what you type into the tool.</small></p>
   </div>
-  <iframe class="tool-frame" src="https://triomindsdigital.com/prompt-contract-compiler/" title="Prompt Contract Compiler" loading="lazy"></iframe>
+  <div class="tool-window"><div class="tool-window-bar"><i></i> Free compiler tool, inside this page</div><iframe class="tool-frame" src="https://triomindsdigital.com/prompt-contract-compiler/" title="Prompt Contract Compiler" loading="lazy"></iframe></div>
 </section>
 
 <div class="done-bar" aria-label="Finish testing">
