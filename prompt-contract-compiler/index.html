@@ -96,7 +96,7 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <textarea id=request rows=4 aria-describedby=request-error placeholder="Fix my checkout page — people leave before they pay; I want the top reasons with evidence"></textarea>
 <p id=request-error class=field-error role=alert hidden></p>
 <label for=target>Who / what it's for</label><input id=target placeholder="Codex, working in my store repo">
-<label for=context>Context they may use <span class=hint>— optional but powerful: authorized sources, plus facts about people/preferences/memories you choose to share. Anything omitted, they must not invent.</span></label><textarea id=context rows=3 placeholder="Repo README and checkout folder\nFor Juno: gold, warm, no invented personal memories"></textarea>
+<label for=context>Context they may use <span class=hint>— optional but powerful: authorized sources, plus facts about people/preferences/memories you choose to share. Anything omitted, they must not invent.</span></label><textarea id=context rows=3 placeholder="Repo README and checkout folder\nBrand colors: navy and white; do not invent customer quotes"></textarea>
 <label for=edges>Hard edges <span class=hint>— must not touch, send, spend, assume</span></label><textarea id=edges rows=3 placeholder="Don't change prices&#10;Don't publish or deploy"></textarea>
 <label for=done>Done looks like <span class=hint>— observable checks</span></label><textarea id=done rows=3 placeholder="Top 3 friction points, each with evidence"></textarea>
 
@@ -105,16 +105,16 @@ footer .wordmark{font-size:.82rem;margin-bottom:8px}
 <button class=mode role=radio aria-checked=true data-mode=PROFESSIONAL><b>Professional</b><span>Standard scoped work</span></button></div>
 
 <label id=action-label>Action — what should the recipient do?</label><div class=modes role=radiogroup aria-labelledby=action-label>
-<button class=action-btn role=radio aria-checked=true data-action=EXECUTE><b>▶ Execute now</b><span>Do the task in this contract</span></button>
+<button class=action-btn role=radio aria-checked=false data-action=EXECUTE><b>▶ Execute now</b><span>Do the task in this contract</span></button>
 <button class=action-btn role=radio aria-checked=false data-action=REVIEW><b>Review only</b><span>Findings only — do not execute</span></button>
 <button class=action-btn role=radio aria-checked=false data-action=PLAN><b>Plan only</b><span>Hand back a plan — do not execute</span></button>
-<button class=action-btn role=radio aria-checked=false data-action=ASK><b>Ask before acting</b><span>Confirm first, wait for a go</span></button></div>
-<p class=sub style="margin-top:8px">Default is <b>Execute now</b> so the recipient never has to guess. Sending/pasting the contract approves only the action you pick, within your hard edges.</p>
+<button class=action-btn role=radio aria-checked=true data-action=ASK><b>Ask before acting</b><span>Confirm first, wait for a go</span></button></div>
+<p class=sub style="margin-top:8px">Default is <b>Ask before acting</b> so nothing changes without your go. Pick Execute now only when you truly want work to start right away. Sending/pasting the contract approves only the action you pick, within your hard edges.</p>
 <div class=row><button class=btn id=compile>Compile (Ctrl+Enter)</button><button class="btn ghost" id=example>Load an example</button></div>
 <p class=upsell>Batch compiling, credential redaction, a saved library, and Architect and Autonomous modes are in the <strong>Complete Edition</strong> — one time, no subscription. Your score and every flag explanation here are free: you should never have to guess why something was flagged.</p>
 </section></div><div>
 <section class=card><h2>3 · Your contract</h2><p class=sub>Copy into ChatGPT, Claude, Grok, or Codex. Action is printed at the top so the recipient never guesses.</p>
-<div class=meta><span>Action <b id=m-action>Execute now</b></span><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Contract score <b class=score id=m-grade>—</b></span></div>
+<div class=meta><span>Action <b id=m-action>Ask before acting</b></span><span>Mode <b id=m-mode>PROFESSIONAL</b></span><span>Words <b id=m-words>0</b></span><span>Contract score <b class=score id=m-grade>—</b></span></div>
 <div id=out class=is-empty aria-live=polite><div class=empty-state><div class=gem aria-hidden=true>&#9670;</div><h3>No contract yet</h3><p>Describe the messy request, pick a mode, and compile. Your draft contract — action, objective, context, hard edges, acceptance — will appear here.</p></div></div>
 <div id=flags class=flags aria-live=polite></div>
 <div class=row style="margin-top:14px"><button class="btn small" id=copy>Copy contract</button><button class="btn ghost small" id=download>Download .md</button><button class="btn ghost small" id=share>Copy share link</button><span id=copied role=status aria-live=polite></span></div><p class=handover-note><b>When you send it, say this in your own words:</b> "I made this contract with a tool I use — please do what it describes, and ask me first before spending, sending, publishing, or deleting anything." Your words tell them it really came from you — a file by itself can look like it is giving itself permission.</p><p class=share-note><b>Share link privacy:</b> the link carries your words inside it — anyone with the link can read them, and links get pasted in public. Never put secrets in a contract; a pattern-based scan blocks credential-shaped text before a link is made, but no scan is complete protection. Nothing is sent to a server: the contract rides in the link itself.</p></section>
@@ -146,7 +146,7 @@ function validateRequest(request){
   if(!raw)return 'Add the actual job first — one task, in plain words: what should exist when it is done? Then compile.';
   const stripped=raw.replace(/^(my request|your request|request|objective|task)\s*[:\-]\s*/i,'').trim();
   if(!stripped||/^(tbd|todo|n\/a|none|placeholder|insert[^.]*|describe[^.]*|fix it|help( me)?|do it|make something|something|anything)[.! ]*$/i.test(stripped))
-    return 'That reads like a placeholder, not the actual job. Say the actual task — e.g. \'Make a one-page gift site for Juno with a wrapped box she can open.\'';
+    return 'That reads like a placeholder, not the actual job. Say the actual task — e.g. \'Make a one-page gift site for a friend with a wrapped box they can open.\'';
   const words=stripped.split(/\s+/).filter(Boolean);
   if(words.length<3||stripped.length<12)
     return 'Too thin to hand over — say the actual job in plain words: what should exist when it is done, and who is it for?';
@@ -165,7 +165,7 @@ function grade(inp){
   const add=(title,points,field,why,fix)=>{flags.push({title,points,field,why,fix});score-=points;};
   if(req.length<15)add('Your request is very short',25,'request',
     'The recipient has to guess what should exist when the job is done, and who it is for. Guessing is where confident wrong work starts.',
-    'In "Your request," add the finished thing and who it is for — e.g. "Make a one-page gift site for Juno with a wrapped box she can open."');
+    'In "Your request," add the finished thing and who it is for — e.g. "Make a one-page gift site for a friend with a wrapped box they can open."');
   if(!edges.length)add('No "do not" limits listed (hard edges)',25,'edges',
     'Nothing in writing stops the recipient from spending money, publishing, sending, or deleting things. If it is not written down, a careful helper asks — and a careless one just does it.',
     'In "Hard edges," list at least one limit per line — e.g. "Do not publish", "Do not spend money", "Ask before deleting anything".');
@@ -178,7 +178,7 @@ function grade(inp){
     'In "Done looks like," replace the feeling word with something countable or visible — e.g. instead of "make it better," write "checkout button visible without scrolling on a phone". If your check truly can fail, keep it: this flag is a question, not a verdict.');
   if(!ctx.length)add('No background or sources given',10,'context',
     'The recipient does not know what facts, files, people, or preferences they may rely on — so they may assume or invent them.',
-    'In "Context they may use," name what they may rely on — e.g. "Repo README", "For Juno: gold and warm; do not invent personal memories". Anything you leave out, the contract tells them not to invent.');
+    'In "Context they may use," name what they may rely on — e.g. "Repo README", "Brand colors: navy and white; do not invent customer quotes". Anything you leave out, the contract tells them not to invent.');
   const unscoped=(req+' '+(inp.edges||'')).match(/\b(do whatever|anything|full access|unlimited|no limits)\b/i);
   if(unscoped)add('Wording gives unlimited permission',15,'request',
     'You wrote "'+unscoped[0]+'". A helper can take that literally — permission with no boundary tends to get used, including in ways you never meant.',
@@ -196,12 +196,12 @@ const ACTIONS={
  ASK:{label:'Ask before acting',instruction:'Read this contract, then ask the sender before acting. Confirm you understand the objective and hard edges, name anything missing, and wait for an explicit go.'}
 };
 function normalizeAction(a){
-  const k=String(a||'EXECUTE').trim().toUpperCase().replace(/[\s-]+/g,'_');
+  const k=String(a||'ASK').trim().toUpperCase().replace(/[\s-]+/g,'_');
   if(k==='EXECUTE'||k==='EXECUTE_NOW'||k==='DO_IT'||k==='DO_THIS_NOW')return 'EXECUTE';
   if(k==='REVIEW'||k==='REVIEW_ONLY')return 'REVIEW';
   if(k==='PLAN'||k==='PLAN_ONLY')return 'PLAN';
   if(k==='ASK'||k==='ASK_BEFORE_ACTING'||k==='ASK_FIRST')return 'ASK';
-  return 'EXECUTE';
+  return 'ASK';
 }
 // The sender's own words carry the permission; the contract is the plan.
 // A file by itself can look like it is authorizing itself, so the compiler
@@ -327,7 +327,7 @@ function checkShare(inp){
   if(fragment.length>SHARE_CAP)return {ok:false,reason:'oversize',length:fragment.length,cap:SHARE_CAP};
   return {ok:true,fragment,length:fragment.length};
 }
-const $=id=>document.getElementById(id);let mode='PROFESSIONAL',action='EXECUTE',contractText='',copiedTimer=null;
+const $=id=>document.getElementById(id);let mode='PROFESSIONAL',action='ASK',contractText='',copiedTimer=null;
 document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode').forEach(x=>x.setAttribute('aria-checked','false'));b.setAttribute('aria-checked','true');mode=b.dataset.mode;$('m-mode').textContent=mode;if(contractText)compile();});
 document.querySelectorAll('.action-btn').forEach(b=>b.onclick=()=>{document.querySelectorAll('.action-btn').forEach(x=>x.setAttribute('aria-checked','false'));b.setAttribute('aria-checked','true');action=b.dataset.action;$('m-action').textContent=ACTIONS[action].label;if(contractText)compile();});
 function inputs(){return{request:$('request').value,target:$('target').value,context:$('context').value,edges:$('edges').value,done:$('done').value,mode,action};}
